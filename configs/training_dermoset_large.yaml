@@ -1,0 +1,55 @@
+# Dermoset v1 — DINOv2-Large 8-class, A100 80GB, ~2h30 estimated
+#
+# Train 31465 / Val 3892 / Test 4222
+# 8 classes (NV, MEL, BCC, AK, SCC, BKL, DF, VASC) — 4 critical (MEL, BCC, AK, SCC)
+#
+# vs base config: bigger backbone, smaller batch + grad accum, slightly lower phase2 lr
+
+paths:
+  manifest: /workspace/dermoset/manifests/dermoset_v1.parquet
+  dataset_root: /workspace/dermoset
+  checkpoint_dir: /workspace/skinrisk/models/dermoset_v1_large
+
+mlflow:
+  tracking_uri: file:/workspace/skinrisk/mlruns
+  experiment_name: dermoset-v1-large-518
+
+model:
+  backbone: vit_large_patch14_dinov2.lvd142m
+  dropout: 0.4
+  num_classes: 8
+  compile: false
+
+training:
+  epochs: 12
+  batch_size: 24                      # Large 304M ne tient pas à bs=64 (peak ~120GB)
+  gradient_accumulation_steps: 3      # batch effectif 72 ≈ 64 du Base
+  image_size: 518
+  num_workers: 8
+  random_seed: 42
+
+sampler:
+  weighted: true
+  critical_boost: 1.0
+
+optimizer:
+  type: AdamW
+  weight_decay: 1.0e-4
+
+scheduler:
+  type: CosineAnnealingLR
+  T_max: 8
+  eta_min: 1.0e-7
+
+strategy:
+  phase1_epochs: 4
+  phase1_lr: 5.0e-4                  # un peu plus bas que Base (1e-3) — Large + lr trop élevé peut diverger
+  phase2_lr: 2.0e-6                  # plus bas pour fine-tune Large delicately
+  early_stopping_patience: 5
+  mixed_precision: true
+
+loss:
+  type: weighted_cross_entropy
+  auto_compute_weights: true
+  critical_class_boost: 1.5
+  label_smoothing: 0.05

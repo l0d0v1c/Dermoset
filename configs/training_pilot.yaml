@@ -1,0 +1,46 @@
+# Skin Lesion Type Classifier — PILOT config (768², 15 epochs, M4 Ultra MPS)
+# Goal: validate pipeline end-to-end + get baseline metrics in ~2-3h.
+
+paths:
+  metadata_dir: data/metadata
+  checkpoint_dir: models/pilot
+
+mlflow:
+  tracking_uri: file:./mlruns
+  experiment_name: skin-lesion-7class-pilot
+
+model:
+  backbone: tf_efficientnet_b7.ns_jft_in1k
+  dropout: 0.4
+  num_classes: 7
+  grad_checkpointing: false        # désactivé : avec bs=16 on a la marge mémoire, et MPS pénalise lourdement le checkpointing
+
+training:
+  epochs: 15
+  batch_size: 16                   # phase 2 ne tenait pas en mémoire à bs 48 → reboot kernel
+  gradient_accumulation_steps: 9   # batch effectif ≈ 144 préservé
+  image_size: 768
+  num_workers: 4                   # moins de workers → moins de RAM dupliquée par les augments
+  random_seed: 42
+
+optimizer:
+  type: AdamW
+  weight_decay: 1.0e-4
+
+scheduler:
+  type: CosineAnnealingLR
+  T_max: 11                        # phase 2 = 15 - 4 = 11 epochs
+  eta_min: 1.0e-6
+
+strategy:
+  phase1_epochs: 4                 # tête seule, convergence rapide
+  phase1_lr: 1.0e-3
+  phase2_lr: 1.0e-5
+  early_stopping_patience: 5
+  mixed_precision: true            # bf16 autocast sur MPS
+
+loss:
+  type: weighted_cross_entropy
+  auto_compute_weights: true
+  critical_class_boost: 1.5
+  label_smoothing: 0.05

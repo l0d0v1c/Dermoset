@@ -1,0 +1,45 @@
+# Skin Lesion Type Classifier — MLX PILOT (DINOv2-L 518², 15 epochs, M4 Max)
+# Estimated runtime: ~18h total (40 min phase 1 + 17h phase 2 with bs=4 effective 128).
+
+paths:
+  metadata_dir: data/metadata
+  checkpoint_dir: models/mlx_pilot
+
+mlflow:
+  tracking_uri: file:./mlruns
+  experiment_name: skin-lesion-mlx-pilot
+
+model:
+  backbone: vit_large_patch14_518.dinov2
+  num_classes: 7
+  dtype: bfloat16
+
+training:
+  epochs: 15
+  batch_size: 4                    # bs=4 was the throughput sweet spot in the MLX bench
+  gradient_accumulation_steps: 32  # batch effectif = 128
+  image_size: 518                  # native DINOv2-L resolution
+  num_workers: 4
+  random_seed: 42
+
+optimizer:
+  type: AdamW
+  weight_decay: 1.0e-4
+
+scheduler:
+  type: CosineAnnealingLR
+  T_max: 11
+  eta_min: 1.0e-6
+
+strategy:
+  phase1_epochs: 4
+  phase1_lr: 1.0e-3
+  phase2_lr: 1.0e-5
+  early_stopping_patience: 5
+  compile: true                    # mx.compile on loss+grad
+
+loss:
+  type: weighted_cross_entropy
+  auto_compute_weights: true
+  critical_class_boost: 1.5
+  label_smoothing: 0.05

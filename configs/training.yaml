@@ -1,0 +1,44 @@
+# Skin Lesion Type Classifier — Training config (1024² on Mac M4 Ultra / MPS)
+
+paths:
+  metadata_dir: data/metadata
+  checkpoint_dir: models
+
+mlflow:
+  tracking_uri: file:./mlruns
+  experiment_name: skin-lesion-7class
+
+model:
+  backbone: tf_efficientnet_b7.ns_jft_in1k
+  dropout: 0.4
+  num_classes: 7
+
+training:
+  epochs: 50
+  batch_size: 24                   # batch physique en 1024² sur MPS
+  gradient_accumulation_steps: 6   # batch effectif ≈ 144
+  image_size: 1024
+  num_workers: 8
+  random_seed: 42
+
+optimizer:
+  type: AdamW
+  weight_decay: 1.0e-4
+
+scheduler:
+  type: CosineAnnealingLR
+  T_max: 40                        # cosine sur la phase 2 uniquement
+  eta_min: 1.0e-6
+
+strategy:
+  phase1_epochs: 10                # backbone gelé, tête seule
+  phase1_lr: 1.0e-3
+  phase2_lr: 1.0e-5                # fine-tuning backbone complet
+  early_stopping_patience: 7
+  mixed_precision: true            # bf16 autocast sur MPS
+
+loss:
+  type: weighted_cross_entropy
+  auto_compute_weights: true
+  critical_class_boost: 1.5        # boost mel/bcc/akiec
+  label_smoothing: 0.05

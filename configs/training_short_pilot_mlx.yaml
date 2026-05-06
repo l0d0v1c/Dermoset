@@ -1,0 +1,46 @@
+# Skin Lesion Type Classifier — MLX SHORT PILOT (DINOv2-Base 518², 5 epochs, ~10h)
+# Switched from Large→Base after bench showed Large was unviable (~32h estimated for 5-epoch pilot).
+# 2 phase 1 (head only) + 3 phase 2 (full backbone) — validates training curve in MLX.
+
+paths:
+  metadata_dir: data/metadata
+  checkpoint_dir: models/mlx_short_pilot
+
+mlflow:
+  tracking_uri: file:./mlruns
+  experiment_name: skin-lesion-mlx-short-pilot
+
+model:
+  backbone: vit_base_patch14_518.dinov2
+  num_classes: 7
+  dtype: bfloat16
+
+training:
+  epochs: 5
+  batch_size: 8                    # bench showed flat throughput, bs=8 a reasonable middle
+  gradient_accumulation_steps: 1   # accumulation slowed MLX 4× — drop it, rely on Adam smoothing
+  image_size: 518
+  num_workers: 4
+  random_seed: 42
+
+optimizer:
+  type: AdamW
+  weight_decay: 1.0e-4
+
+scheduler:
+  type: CosineAnnealingLR
+  T_max: 3
+  eta_min: 1.0e-6
+
+strategy:
+  phase1_epochs: 2
+  phase1_lr: 1.0e-3
+  phase2_lr: 1.0e-5
+  early_stopping_patience: 3
+  compile: false                   # mx.compile measured 4× SLOWER on MLX 0.24 + DINOv2-L head-only — bench showed steady-state 3.6 s/step compiled vs 0.9 s/step uncompiled.
+
+loss:
+  type: weighted_cross_entropy
+  auto_compute_weights: true
+  critical_class_boost: 1.5
+  label_smoothing: 0.05

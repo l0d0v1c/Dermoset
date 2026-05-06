@@ -1,0 +1,52 @@
+# Skin Lesion Type Classifier — MLX FULL PILOT
+# 4 phase 1 + 8 phase 2 = 12 epochs. Estimated ~25h.
+# Targets: recall(mel,bcc,akiec) > 0.80, AUC > 0.92.
+
+paths:
+  metadata_dir: data/metadata
+  checkpoint_dir: models/mlx_full_pilot
+
+mlflow:
+  tracking_uri: file:./mlruns
+  experiment_name: skin-lesion-mlx-full-pilot
+
+model:
+  backbone: vit_base_patch14_518.dinov2
+  num_classes: 7
+  dtype: bfloat16
+
+training:
+  epochs: 12
+  batch_size: 8
+  gradient_accumulation_steps: 1
+  image_size: 518
+  num_workers: 4
+  random_seed: 42
+
+# Active oversampling of minority classes (especially akiec, vasc, df) — fixes the recall
+# collapse seen in the short pilot where loss-weighting alone was insufficient.
+sampler:
+  weighted: true
+  critical_boost: 1.5      # additional boost on top of inverse-frequency for mel/bcc/akiec
+
+optimizer:
+  type: AdamW
+  weight_decay: 1.0e-4
+
+scheduler:
+  type: CosineAnnealingLR
+  T_max: 8
+  eta_min: 1.0e-6
+
+strategy:
+  phase1_epochs: 4
+  phase1_lr: 1.0e-3
+  phase2_lr: 1.0e-5
+  early_stopping_patience: 5
+  compile: false
+
+loss:
+  type: weighted_cross_entropy
+  auto_compute_weights: true
+  critical_class_boost: 3.0    # was 1.5 in short pilot — bumped 2× to push critical recall harder
+  label_smoothing: 0.05

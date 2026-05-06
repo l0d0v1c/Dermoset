@@ -1,0 +1,105 @@
+Skinrisk — Dermatoscopic Lesion Classifier
+Copyright 2026 Skinrisk Contributors
+
+This product is licensed under the Apache License, Version 2.0 (the "License");
+see the LICENSE file in the root of this repository, or
+http://www.apache.org/licenses/LICENSE-2.0.
+
+
+==============================================================================
+MEDICAL DEVICE / CLINICAL USE DISCLAIMER  —  PLEASE READ
+==============================================================================
+
+This software ("Skinrisk") is RESEARCH SOFTWARE provided strictly as a
+decision-support and exploration tool for qualified healthcare professionals
+and researchers in dermatology and medical machine learning.
+
+Skinrisk is **NOT** a medical device. It has **NOT** been certified or cleared
+by any regulatory authority — including, but not limited to, the U.S. Food and
+Drug Administration (FDA), the European Medicines Agency (EMA), the European
+medical device regulation (MDR / IVDR / CE marking), the UK MHRA, the French
+ANSM/HAS, or any equivalent national or international body.
+
+Skinrisk MUST NOT be used:
+  - to render a clinical diagnosis,
+  - to make individual patient management decisions without independent
+    clinical assessment,
+  - as a substitute for a qualified dermatologist's examination, biopsy
+    interpretation, or any other professional medical judgement,
+  - in a clinical workflow without appropriate regulatory clearance and
+    institutional review.
+
+The output of Skinrisk is a probabilistic classification of dermatoscopic
+images and reflects the statistical distribution of its training data; it
+inherits all the limitations, biases and out-of-distribution failure modes
+of that data, of the underlying neural network architecture, and of any
+preprocessing or post-processing steps applied. Performance can and will
+degrade silently on images, populations, devices or imaging modalities not
+represented in training. Histopathological examination (biopsy) remains the
+reference standard for any definitive dermatological diagnosis.
+
+
+LIMITATION OF LIABILITY
+
+In addition to, and without limiting, the warranty disclaimer (Section 7) and
+limitation of liability (Section 8) of the Apache License, Version 2.0:
+
+To the maximum extent permitted by applicable law, the authors, contributors,
+maintainers and copyright holders of Skinrisk SHALL NOT BE HELD LIABLE for
+any direct, indirect, incidental, special, exemplary, consequential or any
+other damages — whether arising in contract, tort (including negligence),
+strict liability or otherwise — that result from, or relate in any way to:
+
+  (a) the use or inability to use Skinrisk, in whole or in part;
+  (b) clinical, diagnostic, prognostic or therapeutic decisions made or
+      avoided on the basis of, or influenced by, Skinrisk's output;
+  (c) any harm, injury, loss of life, loss of data, loss of privacy, loss of
+      profit, or other adverse outcome to any patient, user, or third party
+      arising from such use, even if the authors have been advised of the
+      possibility of such damage;
+  (d) any incorporation of Skinrisk into a derivative work, product, service
+      or workflow, including incorporation into clinical, regulated or
+      commercial settings.
+
+By downloading, cloning, building, deploying, using or distributing Skinrisk,
+the user unconditionally accepts the above disclaimer and limitation of
+liability, and is solely responsible for ensuring that any use complies with
+all applicable laws, regulations, ethical guidelines, professional standards,
+and institutional policies in their jurisdiction. Anyone wishing to use
+Skinrisk in a clinical or commercial setting is responsible for the
+appropriate validation, regulatory clearance and ethical review.
+
+
+==============================================================================
+THIRD-PARTY COMPONENTS AND DATA SOURCES
+==============================================================================
+
+This work makes use of the following third-party software libraries:
+
+  - PyTorch and torchvision (https://pytorch.org)               — BSD-style
+  - timm — PyTorch Image Models (https://github.com/huggingface/pytorch-image-models)
+                                                                 — Apache 2.0
+  - DINOv2 model weights (Meta AI, hosted via Hugging Face)      — Apache 2.0
+  - albumentations (https://albumentations.ai)                   — MIT
+  - OpenCV-Python (headless build)                               — Apache 2.0
+  - mlx and mlx-image (https://github.com/ml-explore/mlx, https://github.com/riccardomusmeci/mlx-image)
+                                                                 — MIT / MIT
+  - Gradio (https://www.gradio.app)                              — Apache 2.0
+  - scikit-learn, pandas, NumPy, matplotlib                      — BSD-style
+  - MLflow (https://mlflow.org)                                  — Apache 2.0
+  - safetensors                                                  — Apache 2.0
+
+Refer to each project's own license file for complete terms.
+
+The training data referenced in this repository (HAM10000, ISIC 2019, ISIC 2020,
+PAD-UFES-20, derm12345) is **not redistributed** here. Each dataset is governed
+by its own license and access conditions; users wishing to reproduce the
+training pipeline must independently obtain the source data under those terms
+and verify their compliance with applicable institutional, ethical and data
+protection requirements (including, where relevant, GDPR / EU 2016/679 and
+HIPAA).
+
+
+==============================================================================
+END OF NOTICE
+==============================================================================

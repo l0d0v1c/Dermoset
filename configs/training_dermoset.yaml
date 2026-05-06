@@ -1,0 +1,58 @@
+# Dermoset v1 — DINOv2-Base 8-class, A100 80GB, ~2h target
+#
+# Train 31465 / Val 3892 / Test 4222
+# Classes: NV, MEL, BCC, AK, SCC, BKL, DF, VASC (4 critical: MEL, BCC, AK, SCC)
+#
+# Hardware: NVIDIA A100 80GB PCIe → bs=64 confortable en bf16 sur DINOv2-Base 518²
+# Estimation: 4 P1 + 8 P2 = 12 epochs ≈ 60-90 min train + eval
+
+paths:
+  manifest: /workspace/dermoset/manifests/dermoset_v1.parquet
+  dataset_root: /workspace/dermoset
+  checkpoint_dir: /workspace/skinrisk/models/dermoset_v1
+
+mlflow:
+  tracking_uri: file:/workspace/skinrisk/mlruns
+  experiment_name: dermoset-v1-base-518
+
+model:
+  backbone: vit_base_patch14_dinov2.lvd142m
+  dropout: 0.4
+  num_classes: 8
+  compile: false                         # PyTorch 2.4 compile sur DINOv2 = lent à warmup, désactivé
+
+training:
+  epochs: 12
+  batch_size: 64                         # A100 80GB tient bs=64 en bf16 confortablement
+  gradient_accumulation_steps: 1         # batch effectif 64
+  image_size: 518                        # native DINOv2 patch14_518
+  num_workers: 8
+  random_seed: 42
+
+# Ré-équilibrage léger : sampler avec inverse-frequency, sans boost critique additionnel
+# (le dataset dermoset est déjà nettement plus équilibré que HAM10000+ISIC2020)
+sampler:
+  weighted: true
+  critical_boost: 1.0
+
+optimizer:
+  type: AdamW
+  weight_decay: 1.0e-4
+
+scheduler:
+  type: CosineAnnealingLR
+  T_max: 8
+  eta_min: 1.0e-6
+
+strategy:
+  phase1_epochs: 4
+  phase1_lr: 1.0e-3
+  phase2_lr: 5.0e-6                      # encore plus bas que pilot — DINOv2 fine-tune very gently
+  early_stopping_patience: 5
+  mixed_precision: true                  # bf16 autocast sur A100
+
+loss:
+  type: weighted_cross_entropy
+  auto_compute_weights: true
+  critical_class_boost: 1.5              # boost modéré sur loss pour MEL/BCC/AK/SCC
+  label_smoothing: 0.05
